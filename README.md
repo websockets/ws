@@ -65,9 +65,9 @@ performance.
 - `npm install --save-optional utf-8-validate`: Provides a binary polyfill for
   [`buffer.isUtf8()`][].
 
-On newer Node.js versions (v26.12.0 or later for bufferutil, and
-v18.14.0 or later for utf-8-validate) that feature built-in alternatives, these
-modules are not loaded even if installed.
+On newer Node.js versions (v26.12.0 or later for bufferutil, and v18.14.0 or
+later for utf-8-validate) that feature built-in alternatives, these modules are
+not loaded even if installed.
 
 To force ws not to use [bufferutil][] or [utf-8-validate][] on the older Node.js
 versions where they would otherwise be loaded, set the
