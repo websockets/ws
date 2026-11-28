@@ -70,8 +70,8 @@ jobs:
       - run: npm install
       - run: npm run lint
         if:
-          matrix.os == 'ubuntu-latest' && matrix.node == 26 && matrix.arch ==
-          'x64'
+          matrix.os == 'ubuntu-latest' && matrix.node == 26 &&
+          steps.set-arch.outputs.arch == 'x64'
       - run: npm test
       - run: |
           id=$(node -e "console.log(crypto.randomBytes(16).toString('hex'))")
