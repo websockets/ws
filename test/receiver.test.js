@@ -996,4 +996,72 @@ describe('Receiver', function () {
       }).forEach((buf) => receiver.write(buf));
     });
   });
+
+  it('copies non-final fragments (1/2)', (done) => {
+    const receiver = new Receiver('fragments');
+
+    receiver.on('message', (data) => {
+      assert.deepStrictEqual(data, new Array(3).fill(Buffer.from('a')));
+      assert.strictEqual(data[0].buffer.byteLength, 1);
+      assert.strictEqual(data[1].buffer.byteLength, 1);
+      assert.ok(data[2].buffer.byteLength > 1);
+
+      done();
+    });
+
+    const pong = Buffer.concat([Buffer.from('8a7d', 'hex'), Buffer.alloc(125)]);
+    const pongs = Buffer.concat(new Array(500).fill(pong));
+
+    //
+    // Chunks made of a 1-byte non-final fragment followed by 500 pongs, so
+    // that the fragment is a view into a buffer of about 62 KiB.
+    //
+    const chunk1 = Buffer.concat([Buffer.from('020161', 'hex'), pongs]);
+    const chunk2 = Buffer.concat([Buffer.from('000161', 'hex'), pongs]);
+
+    receiver.write(chunk1);
+    receiver.write(chunk2);
+    receiver.write(Buffer.from('800161', 'hex'));
+  });
+
+  it('copies non-final fragments (2/2)', (done) => {
+    const receiver = new Receiver('fragments');
+
+    receiver.on('message', (data) => {
+      assert.deepStrictEqual(
+        data,
+        new Array(64).fill(Buffer.from('313233', 'hex'))
+      );
+
+      for (let i = 0; i < data.length - 1; i++) {
+        assert.strictEqual(data[i].buffer.byteLength, 3);
+      }
+
+      assert.ok(data[data.length - 1].buffer.byteLength > 3);
+
+      done();
+    });
+
+    //
+    // Write the frames below in random chunks of 1 to 8 bytes.
+    //
+    const data = Buffer.concat([
+      Buffer.from('0203313233', 'hex'),
+      Buffer.concat(new Array(62).fill(Buffer.from('0003313233', 'hex')))
+    ]);
+
+    let offset = 0;
+
+    while (offset < data.length) {
+      const remaining = data.length - offset;
+      const randomSize = Math.floor(Math.random() * 8) + 1;
+      const size = Math.min(randomSize, remaining);
+      const chunk = data.slice(offset, offset + size);
+
+      receiver.write(chunk);
+      offset += size;
+    }
+
+    receiver.write(Buffer.from('8003313233', 'hex'));
+  });
 });
