@@ -3,6 +3,7 @@
 const assert = require('assert');
 const crypto = require('crypto');
 const EventEmitter = require('events');
+const zlib = require('zlib');
 
 const PerMessageDeflate = require('../lib/permessage-deflate');
 const Receiver = require('../lib/receiver');
@@ -1312,5 +1313,161 @@ describe('Receiver', () => {
     setImmediate(() => {
       receiver.write(Buffer.from('82008200', 'hex'));
     });
+  });
+
+  it('copies non-final fragments (1/4)', (done) => {
+    const receiver = new Receiver({ binaryType: 'fragments' });
+
+    receiver.on('message', (data, isBinary) => {
+      assert.ok(isBinary);
+      assert.deepStrictEqual(data, new Array(3).fill(Buffer.from('a')));
+      assert.strictEqual(data[0].buffer.byteLength, 1);
+      assert.strictEqual(data[1].buffer.byteLength, 1);
+      assert.ok(data[2].buffer.byteLength > 1);
+
+      done();
+    });
+
+    const pong = Buffer.concat([Buffer.from('8a7d', 'hex'), Buffer.alloc(125)]);
+    const pongs = new Array(500).fill(pong);
+
+    //
+    // Chunks made of a 1-byte non-final fragment followed by 500 pongs, so
+    // that the fragment is a view into a buffer of about 62 KiB.
+    //
+    const chunk1 = Buffer.concat([Buffer.from('020161', 'hex'), ...pongs]);
+    const chunk2 = Buffer.concat([Buffer.from('000161', 'hex'), ...pongs]);
+
+    receiver.write(chunk1);
+    receiver.write(chunk2);
+    receiver.write(Buffer.from('800161', 'hex'));
+  });
+
+  it('copies non-final fragments (2/4)', (done) => {
+    const receiver = new Receiver({ binaryType: 'fragments' });
+
+    receiver.on('message', (data, isBinary) => {
+      assert.ok(isBinary);
+      assert.deepStrictEqual(
+        data,
+        new Array(64).fill(Buffer.from('313233', 'hex'))
+      );
+
+      for (let i = 0; i < data.length - 1; i++) {
+        assert.strictEqual(data[i].buffer.byteLength, 3);
+      }
+
+      assert.ok(data[data.length - 1].buffer.byteLength > 3);
+
+      done();
+    });
+
+    //
+    // Write the frames below in random chunks of 1 to 8 bytes.
+    //
+    const data = Buffer.concat([
+      Buffer.from('0203313233', 'hex'),
+      ...new Array(62).fill(Buffer.from('0003313233', 'hex'))
+    ]);
+
+    let offset = 0;
+
+    while (offset < data.length) {
+      const remaining = data.length - offset;
+      const randomSize = Math.floor(Math.random() * 8) + 1;
+      const size = Math.min(randomSize, remaining);
+      const chunk = data.subarray(offset, offset + size);
+
+      receiver.write(chunk);
+      offset += size;
+    }
+
+    receiver.write(Buffer.from('8003313233', 'hex'));
+  });
+
+  it('copies non-final fragments (3/4)', (done) => {
+    const perMessageDeflate = new PerMessageDeflate();
+    perMessageDeflate.accept([{}]);
+
+    const receiver = new Receiver({
+      binaryType: 'fragments',
+      extensions: { 'permessage-deflate': perMessageDeflate }
+    });
+
+    receiver.on('message', (data, isBinary) => {
+      assert.ok(isBinary);
+      assert.deepStrictEqual(data, [buf1, buf2, buf3]);
+      assert.strictEqual(data[0].buffer.byteLength, 1);
+      assert.strictEqual(data[1].buffer.byteLength, 1);
+      assert.ok(data[2].buffer.byteLength > 1);
+
+      done();
+    });
+
+    const buf1 = Buffer.from('a');
+    const buf2 = Buffer.from('b');
+    const buf3 = Buffer.from('c');
+
+    perMessageDeflate.compress(buf1, false, (err, data) => {
+      if (err) return done(err);
+
+      receiver.write(Buffer.from([0x42, data.length]));
+      receiver.write(data);
+
+      perMessageDeflate.compress(buf2, false, (err, data) => {
+        if (err) return done(err);
+
+        receiver.write(Buffer.from([0x00, data.length]));
+        receiver.write(data);
+
+        perMessageDeflate.compress(buf3, true, (err, data) => {
+          receiver.write(Buffer.from([0x80, data.length]));
+          receiver.write(data);
+        });
+      });
+    });
+  });
+
+  it('copies non-final fragments (4/4)', function (done) {
+    //
+    // The test needs the inflate stream to end and its `flush()` callback to be
+    // called when the deflate stream ends, which does not happen on Node.js <
+    // 12.16.0.
+    //
+    if (process.versions.modules < 72) return this.skip();
+
+    const perMessageDeflate = new PerMessageDeflate();
+    perMessageDeflate.accept([{}]);
+
+    const receiver = new Receiver({
+      binaryType: 'fragments',
+      extensions: { 'permessage-deflate': perMessageDeflate }
+    });
+
+    receiver.on('message', (data, isBinary) => {
+      assert.ok(isBinary);
+      assert.deepStrictEqual(data, new Array(3).fill(Buffer.from('a')));
+      assert.strictEqual(data[0].buffer.byteLength, 1);
+      assert.strictEqual(data[1].buffer.byteLength, 1);
+      assert.ok(data[2].buffer.byteLength > 1);
+
+      done();
+    });
+
+    //
+    // A complete raw deflate stream followed by one extra byte. The inflate
+    // stream ends at each fragment, so the 1-byte decompressed fragments are
+    // views into different output buffers.
+    //
+    const payload = Buffer.concat([zlib.deflateRawSync('a'), Buffer.alloc(1)]);
+
+    receiver.write(Buffer.from([0x42, payload.length]));
+    receiver.write(payload);
+
+    receiver.write(Buffer.from([0x00, payload.length]));
+    receiver.write(payload);
+
+    receiver.write(Buffer.from([0x80, payload.length]));
+    receiver.write(payload);
   });
 });
