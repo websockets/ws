@@ -1098,6 +1098,41 @@ describe('Receiver', () => {
     receiver.write(Buffer.from([0x63]));
   });
 
+  it('ignores any data after an error', (done) => {
+    const perMessageDeflate = new PerMessageDeflate();
+    perMessageDeflate.accept([{}]);
+
+    const receiver = new Receiver({
+      extensions: { 'permessage-deflate': perMessageDeflate }
+    });
+
+    const messages = [];
+
+    receiver.on('message', (data, isBinary) => {
+      assert.ok(!isBinary);
+      messages.push(data.toString());
+    });
+
+    receiver.on('error', (err) => {
+      assert.ok(err instanceof RangeError);
+      assert.strictEqual(err.code, 'WS_ERR_INVALID_OPCODE');
+      assert.strictEqual(
+        err.message,
+        'Invalid WebSocket frame: invalid opcode 5'
+      );
+      assert.strictEqual(err[kStatusCode], 1002);
+
+      setImmediate(() => {
+        assert.deepStrictEqual(messages, ['']);
+        done();
+      });
+    });
+
+    receiver.write(Buffer.from('c10100', 'hex'));
+    receiver.write(Buffer.from('8500', 'hex'));
+    receiver.write(Buffer.from('810161', 'hex'));
+  });
+
   it("honors the 'nodebuffer' binary type", (done) => {
     const receiver = new Receiver();
     const frags = [
