@@ -36,3 +36,7 @@ published on
   [Memory exhaustion DoS from tiny fragments and data chunks](https://github.com/websockets/ws/releases/tag/8.21.0)
 - 12 Nov 2026:
   [Memory exhaustion DoS via unbounded automatic pong responses](https://github.com/websockets/ws/releases/tag/8.23.0)
+- 09 Dic 2026:
+  [Memory exhaustion DoS via retained backing buffers](https://github.com/websockets/ws/releases/tag/8.23.2)
+- 09 Dic 2026:
+  [DoS via uncaught TypeError when parsing WebSocket frames](https://github.com/websockets/ws/releases/tag/8.23.2)
