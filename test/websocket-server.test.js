@@ -702,6 +702,7 @@ describe('WebSocketServer', () => {
 
         req.on('response', (res) => {
           assert.strictEqual(res.statusCode, 405);
+          assert.strictEqual(res.headers.allow, 'GET');
 
           const chunks = [];
 
