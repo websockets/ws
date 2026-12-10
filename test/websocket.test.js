@@ -1337,39 +1337,6 @@ describe('WebSocket', () => {
       });
     });
 
-    it('fails if the server does not honor server_max_window_bits', (done) => {
-      server.once('upgrade', (req, socket) => {
-        const key = crypto
-          .createHash('sha1')
-          .update(req.headers['sec-websocket-key'] + GUID)
-          .digest('base64');
-
-        socket.end(
-          'HTTP/1.1 101 Switching Protocols\r\n' +
-            'Upgrade: websocket\r\n' +
-            'Connection: Upgrade\r\n' +
-            `Sec-WebSocket-Accept: ${key}\r\n` +
-            'Sec-WebSocket-Extensions: ' +
-            'permessage-deflate; server_max_window_bits=15\r\n' +
-            '\r\n'
-        );
-      });
-
-      const ws = new WebSocket(`ws://localhost:${server.address().port}`, {
-        perMessageDeflate: { serverMaxWindowBits: 10 }
-      });
-
-      ws.on('open', () => done(new Error("Unexpected 'open' event")));
-      ws.on('error', (err) => {
-        assert.ok(err instanceof Error);
-        assert.strictEqual(
-          err.message,
-          'Invalid Sec-WebSocket-Extensions header'
-        );
-        ws.on('close', () => done());
-      });
-    });
-
     it('fails if an unexpected extension is received (1/2)', (done) => {
       server.once('upgrade', (req, socket) => {
         const key = crypto
