@@ -325,6 +325,18 @@ describe('PerMessageDeflate', () => {
         );
       });
 
+      it('throws an error if server_no_context_takeover is missing', () => {
+        const perMessageDeflate = new PerMessageDeflate({
+          serverNoContextTakeover: true
+        });
+        const extensions = extension.parse('permessage-deflate');
+
+        assert.throws(
+          () => perMessageDeflate.accept(extensions['permessage-deflate']),
+          /^Error: Missing parameter "server_no_context_takeover"$/
+        );
+      });
+
       it('throws an error if client_max_window_bits is unsupported', () => {
         const perMessageDeflate = new PerMessageDeflate({
           clientMaxWindowBits: false
@@ -381,6 +393,52 @@ describe('PerMessageDeflate', () => {
         assert.deepStrictEqual(perMessageDeflate.accept([{}]), {
           client_max_window_bits: 10
         });
+      });
+
+      it('throws an error if server_max_window_bits is missing', () => {
+        const perMessageDeflate = new PerMessageDeflate({
+          serverMaxWindowBits: 10
+        });
+        const extensions = extension.parse('permessage-deflate');
+
+        assert.throws(
+          () => perMessageDeflate.accept(extensions['permessage-deflate']),
+          /^Error: Missing or invalid parameter "server_max_window_bits"$/
+        );
+      });
+
+      it('throws an error if server_max_window_bits is greater than configuration', () => {
+        const perMessageDeflate = new PerMessageDeflate({
+          serverMaxWindowBits: 10
+        });
+        const extensions = extension.parse(
+          'permessage-deflate; server_max_window_bits=11'
+        );
+
+        assert.throws(
+          () => perMessageDeflate.accept(extensions['permessage-deflate']),
+          /^Error: Missing or invalid parameter "server_max_window_bits"$/
+        );
+      });
+
+      it('accepts a server_max_window_bits value less than configuration', () => {
+        const perMessageDeflate = new PerMessageDeflate({
+          serverNoContextTakeover: true,
+          serverMaxWindowBits: 10
+        });
+        const extensions = extension.parse(
+          'permessage-deflate; server_no_context_takeover; ' +
+            'server_max_window_bits=9'
+        );
+
+        assert.deepStrictEqual(
+          perMessageDeflate.accept(extensions['permessage-deflate']),
+          {
+            server_no_context_takeover: true,
+            server_max_window_bits: 9,
+            __proto__: null
+          }
+        );
       });
     });
   });
