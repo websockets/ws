@@ -326,7 +326,9 @@ This class represents a WebSocket. It extends the `EventEmitter`.
   - `finishRequest` {Function} A function which can be used to customize the
     headers of each HTTP request before it is sent. See description below.
   - `followRedirects` {Boolean} Whether or not to follow redirects. Defaults to
-    `false`.
+    `false`. Only enable this when connecting to trusted servers and/or after
+    validating the redirect URL and removing sensitive data, for example via the
+    [`'redirect'`](#event-redirect) event.
   - `generateMask` {Function} The function used to generate the masking key. It
     takes a `Buffer` that must be filled synchronously and is called before a
     message is sent, for each message. By default, the buffer is filled with
