@@ -1227,6 +1227,72 @@ describe('WebSocket', () => {
       });
     });
 
+    it('fails if server sends an intermediate response (1/2)', (done) => {
+      server.once('upgrade', (req, socket) => {
+        socket.on('end', socket.end);
+
+        socket.write(
+          'HTTP/1.1 100 Continue\r\n\r\n' +
+            'HTTP/1.1 100 Continue\r\n\r\n' +
+            'HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n'
+        );
+      });
+
+      const ws = new WebSocket(`ws://localhost:${server.address().port}`);
+
+      ws.on('open', () => {
+        done(new Error("Unexpected 'open' event"));
+      });
+      ws.on('unexpected-response', () => {
+        done(new Error("Unexpected 'unexpected-response' event"));
+      });
+      ws.on('upgrade', () => {
+        done(new Error("Unexpected 'upgrade' event"));
+      });
+      ws.on('error', (err) => {
+        assert.ok(err instanceof Error);
+        assert.strictEqual(err.message, 'Unexpected server response: 100');
+        done();
+      });
+    });
+
+    it('fails if server sends an intermediate response (2/2)', (done) => {
+      server.once('upgrade', (req, socket) => {
+        socket.on('end', socket.end);
+
+        const key = crypto
+          .createHash('sha1')
+          .update(req.headers['sec-websocket-key'] + GUID)
+          .digest('base64');
+
+        socket.write(
+          `HTTP/1.1 100 Continue\r\n\r\n` +
+            'HTTP/1.1 101 Switching Protocols\r\n' +
+            'Upgrade: websocket\r\n' +
+            'Connection: Upgrade\r\n' +
+            `Sec-WebSocket-Accept: ${key}\r\n` +
+            '\r\n'
+        );
+      });
+
+      const ws = new WebSocket(`ws://localhost:${server.address().port}`);
+
+      ws.on('open', () => {
+        done(new Error("Unexpected 'open' event"));
+      });
+      ws.on('unexpected-response', () => {
+        done(new Error("Unexpected 'unexpected-response' event"));
+      });
+      ws.on('upgrade', () => {
+        done(new Error("Unexpected 'upgrade' event"));
+      });
+      ws.on('error', (err) => {
+        assert.ok(err instanceof Error);
+        assert.strictEqual(err.message, 'Unexpected server response: 100');
+        done();
+      });
+    });
+
     it('fails if the opening handshake timeout expires', (done) => {
       server.once('upgrade', (req, socket) => socket.on('end', socket.end));
 
