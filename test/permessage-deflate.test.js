@@ -311,6 +311,18 @@ describe('PerMessageDeflate', () => {
         );
       });
 
+      it('throws an error if there are multiple responses', () => {
+        const perMessageDeflate = new PerMessageDeflate({});
+        const extensions = extension.parse(
+          'permessage-deflate, permessage-deflate'
+        );
+
+        assert.throws(
+          () => perMessageDeflate.accept(extensions['permessage-deflate']),
+          /^Error: Multiple extension negotiation responses$/
+        );
+      });
+
       it('throws an error if client_no_context_takeover is unsupported', () => {
         const perMessageDeflate = new PerMessageDeflate({
           clientNoContextTakeover: false
