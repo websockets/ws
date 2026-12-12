@@ -4728,6 +4728,87 @@ describe('WebSocket', () => {
       });
     });
 
+    it('honors `clientNoContextTakeover` when omitted in the server response', (done) => {
+      const server = http.createServer();
+      const frames = [];
+      let offer;
+
+      server.on('upgrade', (req, socket, head) => {
+        offer = req.headers['sec-websocket-extensions'];
+
+        const key = crypto
+          .createHash('sha1')
+          .update(req.headers['sec-websocket-key'] + GUID)
+          .digest('base64');
+
+        socket.write(
+          'HTTP/1.1 101 Switching Protocols\r\n' +
+            'Upgrade: websocket\r\n' +
+            'Connection: Upgrade\r\n' +
+            `Sec-WebSocket-Accept: ${key}\r\n` +
+            'Sec-WebSocket-Extensions: permessage-deflate\r\n' +
+            '\r\n'
+        );
+
+        let buf = head;
+
+        socket.on('data', (chunk) => {
+          buf = Buffer.concat([buf, chunk]);
+
+          while (buf.length >= 2) {
+            const payloadLen = buf[1] & 0x7f;
+            const frameLen = 6 + payloadLen;
+
+            if (buf.length < frameLen) break;
+
+            frames.push({
+              rsv1: (buf[0] & 0x40) === 0x40,
+              payloadLen
+            });
+            buf = buf.slice(frameLen);
+          }
+
+          if (frames.length === 3) {
+            socket.destroy();
+          }
+        });
+      });
+
+      server.listen(0, () => {
+        const ws = new WebSocket(`ws://localhost:${server.address().port}`, {
+          perMessageDeflate: {
+            clientNoContextTakeover: true,
+            threshold: 16
+          }
+        });
+
+        ws.on('open', () => {
+          const payload = 'foofoo'.repeat(5);
+
+          ws.send('hi');
+          ws.send(payload);
+          ws.send(payload);
+        });
+
+        ws.on('close', () => {
+          server.close(() => {
+            assert.strictEqual(
+              offer,
+              'permessage-deflate; client_no_context_takeover; ' +
+                'client_max_window_bits'
+            );
+            assert.strictEqual(frames.length, 3);
+            assert.strictEqual(frames[0].rsv1, false);
+            assert.strictEqual(frames[0].payloadLen, 2);
+            assert.strictEqual(frames[1].rsv1, true);
+            assert.strictEqual(frames[2].rsv1, true);
+            assert.strictEqual(frames[2].payloadLen, frames[1].payloadLen);
+            done();
+          });
+        });
+      });
+    });
+
     it('consumes all received data when connection is closed (1/2)', (done) => {
       const wss = new WebSocket.Server(
         {
