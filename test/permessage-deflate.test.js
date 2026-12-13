@@ -337,6 +337,16 @@ describe('PerMessageDeflate', () => {
         );
       });
 
+      it('sets client_no_context_takeover if sent but not echoed back', () => {
+        const perMessageDeflate = new PerMessageDeflate({
+          clientNoContextTakeover: true
+        });
+
+        assert.deepStrictEqual(perMessageDeflate.accept([{}]), {
+          client_no_context_takeover: true
+        });
+      });
+
       it('throws an error if server_no_context_takeover is missing', () => {
         const perMessageDeflate = new PerMessageDeflate({
           serverNoContextTakeover: true
