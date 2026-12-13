@@ -265,6 +265,8 @@ describe('WebSocketServer', () => {
           let body = '';
 
           assert.strictEqual(res.statusCode, 426);
+          assert.strictEqual(res.headers.connection, 'Upgrade');
+          assert.strictEqual(res.headers.upgrade, 'websocket');
           res.on('data', (chunk) => {
             body += chunk;
           });
