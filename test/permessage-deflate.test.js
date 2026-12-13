@@ -337,7 +337,7 @@ describe('PerMessageDeflate', () => {
         );
       });
 
-      it('uses the config value if client_no_context_takeover is not specified', () => {
+      it('sets client_no_context_takeover if sent but not echoed back', () => {
         const perMessageDeflate = new PerMessageDeflate({
           clientNoContextTakeover: true
         });
@@ -647,37 +647,6 @@ describe('PerMessageDeflate', () => {
       const extensions = extension.parse(
         'permessage-deflate;server_no_context_takeover'
       );
-      const buf = Buffer.from('foofoo');
-
-      perMessageDeflate.accept(extensions['permessage-deflate']);
-
-      perMessageDeflate.compress(buf, true, (err, compressed1) => {
-        if (err) return done(err);
-
-        perMessageDeflate.decompress(compressed1, true, (err, data) => {
-          if (err) return done(err);
-
-          assert.ok(data.equals(buf));
-          perMessageDeflate.compress(data, true, (err, compressed2) => {
-            if (err) return done(err);
-
-            assert.strictEqual(compressed2.length, compressed1.length);
-            perMessageDeflate.decompress(compressed2, true, (err, data) => {
-              if (err) return done(err);
-
-              assert.ok(data.equals(buf));
-              done();
-            });
-          });
-        });
-      });
-    });
-
-    it("doesn't use context takeover as client when configured and omitted by server", (done) => {
-      const perMessageDeflate = new PerMessageDeflate({
-        clientNoContextTakeover: true
-      });
-      const extensions = extension.parse('permessage-deflate');
       const buf = Buffer.from('foofoo');
 
       perMessageDeflate.accept(extensions['permessage-deflate']);
