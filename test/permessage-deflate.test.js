@@ -642,7 +642,7 @@ describe('PerMessageDeflate', () => {
       });
     });
 
-    it("doesn't use contex takeover if not allowed", (done) => {
+    it("doesn't use context takeover if not allowed", (done) => {
       const perMessageDeflate = new PerMessageDeflate({ isServer: true });
       const extensions = extension.parse(
         'permessage-deflate;server_no_context_takeover'
@@ -673,7 +673,7 @@ describe('PerMessageDeflate', () => {
       });
     });
 
-    it('uses contex takeover if allowed', (done) => {
+    it('uses context takeover if allowed', (done) => {
       const perMessageDeflate = new PerMessageDeflate({ isServer: true });
       const extensions = extension.parse('permessage-deflate');
       const buf = Buffer.from('foofoo');
