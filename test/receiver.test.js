@@ -936,6 +936,18 @@ describe('Receiver', () => {
     receiver.write(frame);
   });
 
+  it('does not truncate a `maxPayload` bigger than 2^32', (done) => {
+    const receiver = new Receiver({ maxPayload: 2 ** 32 + 10 });
+
+    receiver.on('error', done);
+    receiver.on('message', (data) => {
+      assert.strictEqual(data.toString(), 'A'.repeat(20));
+      done();
+    });
+
+    receiver.write(Buffer.from([0x81, 20, ...Buffer.alloc(20, 0x41)]));
+  });
+
   it('emits an error if the message length exceeds `maxPayload`', (done) => {
     const perMessageDeflate = new PerMessageDeflate({
       isServer: false,
