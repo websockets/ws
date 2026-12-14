@@ -1883,6 +1883,66 @@ describe('WebSocket', () => {
             });
           });
         });
+
+        it('does not restore dropped Authorization and Cookie headers on subsequent redirects', (done) => {
+          const httpServer = http.createServer();
+          const httpsServer = https.createServer({
+            cert: fs.readFileSync('test/fixtures/certificate.pem'),
+            key: fs.readFileSync('test/fixtures/key.pem')
+          });
+          const server = proxy(httpServer, httpsServer);
+
+          server.listen(() => {
+            const port = server.address().port;
+
+            httpsServer.once('upgrade', (req, socket) => {
+              socket.on('error', NOOP);
+              socket.end(
+                'HTTP/1.1 302 Found\r\n' +
+                  `Location: ws://localhost:${port}/step1\r\n\r\n`
+              );
+            });
+
+            httpServer.once('upgrade', (req, socket) => {
+              assert.strictEqual(req.headers.authorization, undefined);
+              assert.strictEqual(req.headers.cookie, undefined);
+              assert.strictEqual(req.headers.host, 'foo');
+              socket.end(
+                'HTTP/1.1 302 Found\r\n' +
+                  `Location: wss://localhost:${port}/step2\r\n\r\n`
+              );
+            });
+
+            const headers = {
+              authorization: 'Basic Zm9vOmJhcg==',
+              cookie: 'foo=bar',
+              host: 'foo'
+            };
+
+            const wss = new WebSocket.Server({ server: httpsServer });
+
+            wss.on('connection', (ws, req) => {
+              assert.strictEqual(req.headers.authorization, undefined);
+              assert.strictEqual(req.headers.cookie, undefined);
+              assert.strictEqual(req.headers.host, headers.host);
+              ws.close();
+            });
+
+            const ws = new WebSocket(`wss://localhost:${port}`, {
+              followRedirects: true,
+              headers,
+              rejectUnauthorized: false
+            });
+
+            ws.on('close', (code) => {
+              assert.strictEqual(code, 1005);
+              assert.strictEqual(ws.url, `wss://localhost:${port}/step2`);
+              assert.strictEqual(ws._redirects, 2);
+
+              server.close(done);
+            });
+          });
+        });
       });
 
       describe("If there is at least one 'redirect' event listener", () => {
@@ -2277,6 +2337,65 @@ describe('WebSocket', () => {
               redirectedServer.close(done);
             });
           }
+        });
+
+        it('does not restore dropped headers or auth when redirecting back to original host', (done) => {
+          const hopServer = http.createServer();
+
+          hopServer.listen(0, () => {
+            const originPort = server.address().port;
+            const hopPort = hopServer.address().port;
+
+            const wss = new WebSocket.Server({ noServer: true });
+
+            server.once('upgrade', (req, socket) => {
+              socket.end(
+                'HTTP/1.1 302 Found\r\n' +
+                  `Location: ws://localhost:${hopPort}/hop\r\n\r\n`
+              );
+              server.once('upgrade', (req, socket, head) => {
+                wss.handleUpgrade(req, socket, head, (ws, upgradeReq) => {
+                  assert.strictEqual(
+                    upgradeReq.headers.authorization,
+                    undefined
+                  );
+                  assert.strictEqual(upgradeReq.headers.cookie, undefined);
+                  assert.strictEqual(
+                    upgradeReq.headers.host,
+                    `localhost:${originPort}`
+                  );
+                  ws.close();
+                });
+              });
+            });
+
+            hopServer.once('upgrade', (req, socket) => {
+              assert.strictEqual(req.headers.authorization, undefined);
+              assert.strictEqual(req.headers.cookie, undefined);
+              assert.strictEqual(req.headers.host, `localhost:${hopPort}`);
+              socket.end(
+                'HTTP/1.1 302 Found\r\n' +
+                  `Location: ws://localhost:${originPort}/final\r\n\r\n`
+              );
+            });
+
+            const ws = new WebSocket(`ws://localhost:${originPort}`, {
+              auth: 'foo:bar',
+              followRedirects: true,
+              headers: {
+                cookie: 'foo=bar',
+                host: 'custom.example'
+              }
+            });
+
+            ws.on('close', (code) => {
+              assert.strictEqual(code, 1005);
+              assert.strictEqual(ws.url, `ws://localhost:${originPort}/final`);
+              assert.strictEqual(ws._redirects, 2);
+
+              hopServer.close(done);
+            });
+          });
         });
       });
 
