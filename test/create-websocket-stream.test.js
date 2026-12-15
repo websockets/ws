@@ -26,6 +26,25 @@ describe('createWebSocketStream', () => {
     assert.ok(duplex instanceof Duplex);
   });
 
+  it('ends when wrapped after a clean close', (done) => {
+    const wss = new WebSocket.Server({ port: 0 }, () => {
+      const ws = new WebSocket(`ws://localhost:${wss.address().port}`);
+
+      ws.on('close', () => {
+        wss.close();
+        const duplex = createWebSocketStream(ws);
+
+        duplex.on('end', () => {
+          duplex.destroy();
+          done();
+        });
+        duplex.resume();
+      });
+    });
+
+    wss.on('connection', (ws) => ws.close());
+  });
+
   it('passes the options object to the `Duplex` constructor', (done) => {
     const wss = new WebSocket.Server({ port: 0 }, () => {
       const ws = new WebSocket(`ws://localhost:${wss.address().port}`);
