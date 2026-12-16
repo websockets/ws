@@ -1051,6 +1051,37 @@ describe('WebSocket', () => {
     beforeEach((done) => server.listen(0, done));
     afterEach((done) => server.close(done));
 
+    it('fails if the HTTP version is lower than 1.1', (done) => {
+      server.once('upgrade', (req, socket) => {
+        socket.on('end', socket.end);
+
+        const key = crypto
+          .createHash('sha1')
+          .update(req.headers['sec-websocket-key'] + GUID)
+          .digest('base64');
+
+        socket.write(
+          'HTTP/1.0 101 Switching Protocols\r\n' +
+            'Upgrade: websocket\r\n' +
+            'Connection: Upgrade\r\n' +
+            `Sec-WebSocket-Accept: ${key}\r\n` +
+            '\r\n'
+        );
+      });
+
+      const ws = new WebSocket(`ws://localhost:${server.address().port}`);
+
+      ws.on('open', () => {
+        done(new Error("Unexpected 'open' event"));
+      });
+
+      ws.on('error', (err) => {
+        assert.ok(err instanceof Error);
+        assert.strictEqual(err.message, 'Invalid HTTP version');
+        done();
+      });
+    });
+
     it('fails if the Upgrade header cannot be read', function (done) {
       //
       // In Node.js versions >= 27.0.0-alpha.0.0.0 the HTTP client rejects the
