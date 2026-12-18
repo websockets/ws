@@ -183,6 +183,28 @@ describe('PerMessageDeflate', () => {
         );
       });
 
+      it('declines an offer with an unknown parameter', () => {
+        const perMessageDeflate = new PerMessageDeflate({ isServer: true });
+        const extensions = extension.parse('permessage-deflate; foo=1');
+
+        assert.strictEqual(
+          perMessageDeflate.accept(extensions['permessage-deflate']),
+          null
+        );
+      });
+
+      it('accepts a later offer after declining one with an unknown parameter', () => {
+        const perMessageDeflate = new PerMessageDeflate({ isServer: true });
+        const extensions = extension.parse(
+          'permessage-deflate; foo=1, permessage-deflate'
+        );
+
+        assert.deepStrictEqual(
+          perMessageDeflate.accept(extensions['permessage-deflate']),
+          { __proto__: null }
+        );
+      });
+
       it('throws an error if server_no_context_takeover is unsupported', () => {
         const perMessageDeflate = new PerMessageDeflate({
           isServer: true,
