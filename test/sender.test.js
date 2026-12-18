@@ -437,6 +437,11 @@ describe('Sender', () => {
         () => sender.close(1004),
         /^TypeError: First argument must be a valid error code number$/
       );
+
+      assert.throws(
+        () => sender.close(1000.5),
+        /^TypeError: First argument must be a valid error code number$/
+      );
     });
 
     it('throws an error if the second argument is invalid', () => {
