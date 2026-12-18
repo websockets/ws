@@ -1104,6 +1104,37 @@ describe('WebSocket', () => {
       });
     });
 
+    it('fails if the HTTP version is lower than 1.1', (done) => {
+      server.once('upgrade', (req, socket) => {
+        socket.on('end', socket.end);
+
+        const digest = crypto
+          .createHash('sha1')
+          .update(req.headers['sec-websocket-key'] + GUID)
+          .digest('base64');
+
+        socket.write(
+          'HTTP/1.0 101 Switching Protocols\r\n' +
+            'Upgrade: websocket\r\n' +
+            'Connection: Upgrade\r\n' +
+            `Sec-WebSocket-Accept: ${digest}\r\n` +
+            '\r\n'
+        );
+      });
+
+      const ws = new WebSocket(`ws://localhost:${server.address().port}`);
+
+      ws.on('open', () => {
+        done(new Error("Unexpected 'open' event"));
+      });
+
+      ws.on('error', (err) => {
+        assert.ok(err instanceof Error);
+        assert.strictEqual(err.message, 'Invalid HTTP version');
+        done();
+      });
+    });
+
     it('fails if the Sec-WebSocket-Accept header is invalid', (done) => {
       server.once('upgrade', (req, socket) => {
         socket.on('end', socket.end);
