@@ -40,3 +40,7 @@ published on
   [Memory exhaustion DoS via retained backing buffers](https://github.com/websockets/ws/releases/tag/8.23.2)
 - 09 Dic 2026:
   [DoS via uncaught TypeError when parsing WebSocket frames](https://github.com/websockets/ws/releases/tag/8.23.2)
+- 18 Dic 2026:
+  [DoS via event loop blocking when parsing WebSocket frames](https://github.com/websockets/ws/releases/tag/8.23.4)
+- 18 Dic 2026:
+  [DoS via unaborted decompression after payload limit exceeded](https://github.com/websockets/ws/releases/tag/8.23.4)
