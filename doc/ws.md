@@ -536,9 +536,9 @@ Indicates whether the websocket is paused.
 
 ### websocket.extensions
 
-- {Object}
+- {String}
 
-An object containing the negotiated extensions.
+The negotiated extensions, comma-separated.
 
 ### websocket.onclose
 
