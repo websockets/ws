@@ -60,11 +60,9 @@ jobs:
         shell: bash
       - uses: actions/setup-node@v7
         with:
-          # Remove the version override once
-          # https://github.com/actions/setup-node/issues/1657 is fixed
-          node-version:
-            ${{ matrix.node == 27 && '27.0.0-alpha.0.0.0' || matrix.node }}
+          node-version: ${{ matrix.node }}
           architecture: ${{ steps.set-arch.outputs.arch }}
+          allow-alpha: true
           cache: npm
           cache-dependency-path: ./package.json
       - run: npm install
