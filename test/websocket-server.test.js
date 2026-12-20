@@ -1041,8 +1041,7 @@ describe('WebSocketServer', () => {
               Upgrade: 'websocket',
               'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==',
               'Sec-WebSocket-Version': 13,
-              'Sec-WebSocket-Extensions':
-                'permessage-deflate; server_max_window_bits=foo'
+              'Sec-WebSocket-Extensions': 'foo;='
             }
           });
 
@@ -1146,6 +1145,48 @@ describe('WebSocketServer', () => {
           });
 
           req.on('upgrade', (res, socket, head) => {
+            if (head.length) socket.unshift(head);
+
+            socket.once('data', (chunk) => {
+              assert.strictEqual(chunk[0], 0x88);
+              socket.destroy();
+              wss.close(done);
+            });
+          });
+        }
+      );
+
+      wss.on('connection', (ws) => {
+        assert.strictEqual(ws.extensions, '');
+        ws.close();
+      });
+    });
+
+    it('declines invalid permessage-deflate offers', (done) => {
+      const wss = new WebSocket.Server(
+        {
+          perMessageDeflate: true,
+          port: 0
+        },
+        () => {
+          const req = http.get({
+            port: wss.address().port,
+            headers: {
+              Connection: 'Upgrade',
+              Upgrade: 'websocket',
+              'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==',
+              'Sec-WebSocket-Version': 13,
+              'Sec-WebSocket-Extensions':
+                'permessage-deflate;server_max_window_bits=7'
+            }
+          });
+
+          req.on('upgrade', (res, socket, head) => {
+            assert.strictEqual(
+              res.headers['sec-websocket-extensions'],
+              undefined
+            );
+
             if (head.length) socket.unshift(head);
 
             socket.once('data', (chunk) => {

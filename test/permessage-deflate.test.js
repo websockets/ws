@@ -79,18 +79,37 @@ describe('PerMessageDeflate', () => {
       );
     });
 
+    it('throws an error if client_max_window_bits has an invalid value', () => {
+      const perMessageDeflate = new PerMessageDeflate();
+
+      let extensions = extension.parse(
+        'permessage-deflate; client_max_window_bits'
+      );
+      assert.throws(
+        () => perMessageDeflate.accept(extensions['permessage-deflate']),
+        /^TypeError: Invalid value for parameter "client_max_window_bits": true$/
+      );
+
+      for (const value of ['16', '010', '0xa', '1e1', '10.0', '+10']) {
+        extensions = extension.parse(
+          `permessage-deflate; client_max_window_bits=${value}`
+        );
+        assert.throws(
+          () => perMessageDeflate.accept(extensions['permessage-deflate']),
+          {
+            name: 'TypeError',
+            message:
+              'Invalid value for parameter ' +
+              `"client_max_window_bits": ${value}`
+          }
+        );
+      }
+    });
+
     it('throws an error if server_max_window_bits has an invalid value', () => {
       const perMessageDeflate = new PerMessageDeflate();
 
       let extensions = extension.parse(
-        'permessage-deflate; server_max_window_bits=7'
-      );
-      assert.throws(
-        () => perMessageDeflate.accept(extensions['permessage-deflate']),
-        /^TypeError: Invalid value for parameter "server_max_window_bits": 7$/
-      );
-
-      extensions = extension.parse(
         'permessage-deflate; server_max_window_bits'
       );
       assert.throws(
@@ -98,7 +117,7 @@ describe('PerMessageDeflate', () => {
         /^TypeError: Invalid value for parameter "server_max_window_bits": true$/
       );
 
-      for (const value of ['010', '0xa', '1e1', '10.0', '+10']) {
+      for (const value of ['7', '010', '0xa', '1e1', '10.0', '+10']) {
         extensions = extension.parse(
           `permessage-deflate; server_max_window_bits=${value}`
         );
@@ -165,7 +184,7 @@ describe('PerMessageDeflate', () => {
         );
       });
 
-      it('accepts the first supported offer', () => {
+      it('accepts the first supported offer (1/2)', () => {
         const perMessageDeflate = new PerMessageDeflate({
           isServer: true,
           serverMaxWindowBits: 11
@@ -183,7 +202,19 @@ describe('PerMessageDeflate', () => {
         );
       });
 
-      it('throws an error if server_no_context_takeover is unsupported', () => {
+      it('accepts the first supported offer (2/2)', () => {
+        const perMessageDeflate = new PerMessageDeflate({ isServer: true });
+        const extensions = extension.parse(
+          'permessage-deflate; server_max_window_bits=7, permessage-deflate'
+        );
+
+        assert.deepStrictEqual(
+          perMessageDeflate.accept(extensions['permessage-deflate']),
+          { __proto__: null }
+        );
+      });
+
+      it('declines the offer if server_no_context_takeover is unsupported', () => {
         const perMessageDeflate = new PerMessageDeflate({
           isServer: true,
           serverNoContextTakeover: false
@@ -192,13 +223,13 @@ describe('PerMessageDeflate', () => {
           'permessage-deflate; server_no_context_takeover'
         );
 
-        assert.throws(
-          () => perMessageDeflate.accept(extensions['permessage-deflate']),
-          /^Error: None of the extension offers can be accepted$/
+        assert.strictEqual(
+          perMessageDeflate.accept(extensions['permessage-deflate']),
+          null
         );
       });
 
-      it('throws an error if server_max_window_bits is unsupported', () => {
+      it('declines the offer if server_max_window_bits is unsupported', () => {
         const perMessageDeflate = new PerMessageDeflate({
           isServer: true,
           serverMaxWindowBits: false
@@ -207,13 +238,13 @@ describe('PerMessageDeflate', () => {
           'permessage-deflate; server_max_window_bits=10'
         );
 
-        assert.throws(
-          () => perMessageDeflate.accept(extensions['permessage-deflate']),
-          /^Error: None of the extension offers can be accepted$/
+        assert.strictEqual(
+          perMessageDeflate.accept(extensions['permessage-deflate']),
+          null
         );
       });
 
-      it('throws an error if server_max_window_bits is less than configuration', () => {
+      it('declines the offer if server_max_window_bits is less than configuration', () => {
         const perMessageDeflate = new PerMessageDeflate({
           isServer: true,
           serverMaxWindowBits: 11
@@ -222,13 +253,13 @@ describe('PerMessageDeflate', () => {
           'permessage-deflate; server_max_window_bits=10'
         );
 
-        assert.throws(
-          () => perMessageDeflate.accept(extensions['permessage-deflate']),
-          /^Error: None of the extension offers can be accepted$/
+        assert.strictEqual(
+          perMessageDeflate.accept(extensions['permessage-deflate']),
+          null
         );
       });
 
-      it('throws an error if client_max_window_bits is less than configuration', () => {
+      it('declines the offer if client_max_window_bits is less than configuration', () => {
         const perMessageDeflate = new PerMessageDeflate({
           isServer: true,
           clientMaxWindowBits: 11
@@ -237,50 +268,23 @@ describe('PerMessageDeflate', () => {
           'permessage-deflate; client_max_window_bits=10'
         );
 
-        assert.throws(
-          () => perMessageDeflate.accept(extensions['permessage-deflate']),
-          /^Error: None of the extension offers can be accepted$/
+        assert.strictEqual(
+          perMessageDeflate.accept(extensions['permessage-deflate']),
+          null
         );
       });
 
-      it('throws an error if client_max_window_bits is unsupported on client', () => {
+      it('declines the offer if client_max_window_bits is unsupported on client', () => {
         const perMessageDeflate = new PerMessageDeflate({
           isServer: true,
           clientMaxWindowBits: 10
         });
         const extensions = extension.parse('permessage-deflate');
 
-        assert.throws(
-          () => perMessageDeflate.accept(extensions['permessage-deflate']),
-          /^Error: None of the extension offers can be accepted$/
+        assert.strictEqual(
+          perMessageDeflate.accept(extensions['permessage-deflate']),
+          null
         );
-      });
-
-      it('throws an error if client_max_window_bits has an invalid value', () => {
-        const perMessageDeflate = new PerMessageDeflate({ isServer: true });
-
-        let extensions = extension.parse(
-          'permessage-deflate; client_max_window_bits=16'
-        );
-        assert.throws(
-          () => perMessageDeflate.accept(extensions['permessage-deflate']),
-          /^TypeError: Invalid value for parameter "client_max_window_bits": 16$/
-        );
-
-        for (const value of ['010', '0xa', '1e1', '10.0', '+10']) {
-          extensions = extension.parse(
-            `permessage-deflate; client_max_window_bits=${value}`
-          );
-          assert.throws(
-            () => perMessageDeflate.accept(extensions['permessage-deflate']),
-            {
-              name: 'TypeError',
-              message:
-                'Invalid value for parameter ' +
-                `"client_max_window_bits": ${value}`
-            }
-          );
-        }
       });
     });
 
@@ -384,26 +388,6 @@ describe('PerMessageDeflate', () => {
         assert.throws(
           () => perMessageDeflate.accept(extensions['permessage-deflate']),
           /^Error: Unexpected or invalid parameter "client_max_window_bits"$/
-        );
-      });
-
-      it('throws an error if client_max_window_bits has an invalid value', () => {
-        const perMessageDeflate = new PerMessageDeflate();
-
-        let extensions = extension.parse(
-          'permessage-deflate; client_max_window_bits=16'
-        );
-        assert.throws(
-          () => perMessageDeflate.accept(extensions['permessage-deflate']),
-          /^TypeError: Invalid value for parameter "client_max_window_bits": 16$/
-        );
-
-        extensions = extension.parse(
-          'permessage-deflate; client_max_window_bits'
-        );
-        assert.throws(
-          () => perMessageDeflate.accept(extensions['permessage-deflate']),
-          /^TypeError: Invalid value for parameter "client_max_window_bits": true$/
         );
       });
 
