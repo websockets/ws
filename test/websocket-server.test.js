@@ -848,6 +848,30 @@ describe('WebSocketServer', () => {
       });
     });
 
+    it('accepts an Upgrade header listing multiple protocols', (done) => {
+      const wss = new WebSocket.Server({ port: 0 }, () => {
+        const req = http.get({
+          port: wss.address().port,
+          headers: {
+            Connection: 'Upgrade',
+            Upgrade: 'h2c, WebSocket',
+            'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==',
+            'Sec-WebSocket-Version': '13'
+          }
+        });
+
+        req.on('upgrade', (res, socket) => {
+          assert.strictEqual(res.statusCode, 101);
+          socket.destroy();
+          wss.close(done);
+        });
+
+        req.on('response', () => {
+          done(new Error("Unexpected 'response' event"));
+        });
+      });
+    });
+
     it('fails if the Sec-WebSocket-Key header is invalid (1/2)', (done) => {
       const wss = new WebSocket.Server({ port: 0 }, () => {
         const req = http.get({
