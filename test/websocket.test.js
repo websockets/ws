@@ -1373,7 +1373,7 @@ describe('WebSocket', () => {
       });
     });
 
-    it('fails if the Sec-WebSocket-Extensions header is invalid (1/2)', (done) => {
+    it('fails if the Sec-WebSocket-Extensions header is invalid', (done) => {
       server.once('upgrade', (req, socket) => {
         const key = crypto
           .createHash('sha1')
@@ -1403,7 +1403,7 @@ describe('WebSocket', () => {
       });
     });
 
-    it('fails if the Sec-WebSocket-Extensions header is invalid (2/2)', (done) => {
+    it('fails if the permessage-deflate response is invalid', (done) => {
       server.once('upgrade', (req, socket) => {
         const key = crypto
           .createHash('sha1')
@@ -1428,7 +1428,7 @@ describe('WebSocket', () => {
         assert.ok(err instanceof Error);
         assert.strictEqual(
           err.message,
-          'Invalid Sec-WebSocket-Extensions header'
+          'Invalid or unacceptable permessage-deflate negotiation response'
         );
         ws.on('close', () => done());
       });

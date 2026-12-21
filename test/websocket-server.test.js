@@ -1057,7 +1057,7 @@ describe('WebSocketServer', () => {
             res.on('end', () => {
               assert.strictEqual(
                 Buffer.concat(chunks).toString(),
-                'Invalid or unacceptable Sec-WebSocket-Extensions header'
+                'Invalid Sec-WebSocket-Extensions header'
               );
               wss.close(done);
             });
