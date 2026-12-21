@@ -57,6 +57,7 @@
   - [WS_ERR_EXPECTED_MASK](#ws_err_expected_mask)
   - [WS_ERR_INVALID_CLOSE_CODE](#ws_err_invalid_close_code)
   - [WS_ERR_INVALID_CONTROL_PAYLOAD_LENGTH](#ws_err_invalid_control_payload_length)
+  - [WS_ERR_INVALID_DATA_PAYLOAD_LENGTH](#ws_err_invalid_data_payload_length)
   - [WS_ERR_INVALID_OPCODE](#ws_err_invalid_opcode)
   - [WS_ERR_INVALID_UTF8](#ws_err_invalid_utf8)
   - [WS_ERR_TOO_MANY_BUFFERED_PARTS](#ws_err_too_many_buffered_parts)
@@ -700,6 +701,11 @@ A WebSocket close frame was received with an invalid close code.
 ### WS_ERR_INVALID_CONTROL_PAYLOAD_LENGTH
 
 A control frame with an invalid payload length was received.
+
+### WS_ERR_INVALID_DATA_PAYLOAD_LENGTH
+
+A data frame with an invalid extended payload length (non-minimal encoding or
+most significant bit set on a 64-bit length) was received.
 
 ### WS_ERR_INVALID_OPCODE
 
