@@ -2483,6 +2483,23 @@ describe('WebSocket', () => {
       });
     });
 
+    it('does nothing if the connection was closed before it was established', (done) => {
+      const ws = new WebSocket('ws://localhost', {
+        lookup() {}
+      });
+
+      ws.on('error', () => {
+        assert.strictEqual(ws.readyState, WebSocket.CLOSING);
+
+        // Verify that no exception is thrown.
+        ws.pause();
+        assert.ok(!ws.isPaused);
+      });
+
+      ws.on('close', () => done());
+      ws.close();
+    });
+
     it('pauses the socket', (done) => {
       const wss = new WebSocket.Server({ port: 0 }, () => {
         const ws = new WebSocket(`ws://localhost:${wss.address().port}`);
@@ -2900,6 +2917,23 @@ describe('WebSocket', () => {
           ws.terminate();
         });
       });
+    });
+
+    it('does nothing if the connection was closed before it was established', (done) => {
+      const ws = new WebSocket('ws://localhost', {
+        lookup() {}
+      });
+
+      ws.on('error', () => {
+        assert.strictEqual(ws.readyState, WebSocket.CLOSING);
+
+        // Verify that no exception is thrown.
+        ws.resume();
+        assert.ok(!ws.isPaused);
+      });
+
+      ws.on('close', () => done());
+      ws.close();
     });
 
     it('resumes the socket', (done) => {
