@@ -789,6 +789,43 @@ describe('Receiver', () => {
     receiver.write(Buffer.from([0x89, 0x7e]));
   });
 
+  it('emits an error if a 16-bit payload length is less than 126', (done) => {
+    const receiver = new Receiver();
+
+    receiver.on('error', (err) => {
+      assert.ok(err instanceof RangeError);
+      assert.strictEqual(err.code, 'WS_ERR_INVALID_EXTENDED_PAYLOAD_LENGTH');
+      assert.strictEqual(
+        err.message,
+        'Invalid WebSocket frame: invalid extended payload length 124'
+      );
+      assert.strictEqual(err[kStatusCode], 1002);
+      done();
+    });
+
+    receiver.write(Buffer.from([0x81, 0x7e, 0x00, 0x7c]));
+  });
+
+  it('emits an error if a 64-bit payload length has the MSB set', (done) => {
+    const receiver = new Receiver();
+
+    receiver.on('error', (err) => {
+      assert.ok(err instanceof RangeError);
+      assert.strictEqual(err.code, 'WS_ERR_INVALID_EXTENDED_PAYLOAD_LENGTH');
+      assert.strictEqual(
+        err.message,
+        'Invalid WebSocket frame: most significant bit of 64-bit payload ' +
+          'length must be 0'
+      );
+      assert.strictEqual(err[kStatusCode], 1002);
+      done();
+    });
+
+    receiver.write(
+      Buffer.from([0x82, 0x7f, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])
+    );
+  });
+
   it('emits an error if a data frame has a payload bigger than 2^53 - 1 B', (done) => {
     const receiver = new Receiver();
 
@@ -808,6 +845,25 @@ describe('Receiver', () => {
       receiver.write(
         Buffer.from([0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])
       )
+    );
+  });
+
+  it('emits an error if a 64-bit payload length is less than 65536', (done) => {
+    const receiver = new Receiver();
+
+    receiver.on('error', (err) => {
+      assert.ok(err instanceof RangeError);
+      assert.strictEqual(err.code, 'WS_ERR_INVALID_EXTENDED_PAYLOAD_LENGTH');
+      assert.strictEqual(
+        err.message,
+        'Invalid WebSocket frame: invalid extended payload length 65535'
+      );
+      assert.strictEqual(err[kStatusCode], 1002);
+      done();
+    });
+
+    receiver.write(
+      Buffer.from([0x82, 0x7f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff])
     );
   });
 
