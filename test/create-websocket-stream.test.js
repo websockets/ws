@@ -152,6 +152,44 @@ describe('createWebSocketStream', () => {
       });
     });
 
+    it('finishes if the websocket is terminated before `end()`', (done) => {
+      const wss = new WebSocket.Server({ port: 0 }, () => {
+        const ws = new WebSocket(`ws://localhost:${wss.address().port}`);
+
+        ws.on('open', () => {
+          const duplex = createWebSocketStream(ws);
+
+          duplex.resume();
+          duplex.on('finish', () => {
+            wss.close(done);
+          });
+
+          ws.terminate();
+          duplex.end();
+        });
+      });
+    });
+
+    it('finishes if the websocket is terminated after `end()`', (done) => {
+      const wss = new WebSocket.Server({ port: 0 }, () => {
+        const ws = new WebSocket(`ws://localhost:${wss.address().port}`);
+
+        ws.on('open', () => {
+          const duplex = createWebSocketStream(ws);
+
+          duplex.resume();
+          duplex.on('finish', () => {
+            wss.close(done);
+          });
+
+          duplex.end();
+          setImmediate(() => {
+            ws.terminate();
+          });
+        });
+      });
+    });
+
     it('makes `_final()` a noop if no socket is assigned', (done) => {
       const server = createServer();
 
