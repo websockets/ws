@@ -2458,15 +2458,42 @@ describe('WebSocket', () => {
   });
 
   describe('#pause', () => {
-    it('does nothing if `readyState` is `CONNECTING` or `CLOSED`', (done) => {
-      const wss = new WebSocket.Server({ port: 0 }, () => {
-        const ws = new WebSocket(`ws://localhost:${wss.address().port}`);
+    it('does nothing if there is no socket to pause', (done) => {
+      const ws = new WebSocket('ws://localhost', {
+        lookup() {}
+      });
 
-        assert.strictEqual(ws.readyState, WebSocket.CONNECTING);
-        assert.ok(!ws.isPaused);
+      assert.strictEqual(ws.readyState, WebSocket.CONNECTING);
+      assert.ok(!ws.isPaused);
+
+      ws.pause();
+      assert.ok(!ws.isPaused);
+
+      ws.on('open', () => {
+        done(new Error("Unexpected 'open' event"));
+      });
+
+      ws.on('error', () => {
+        assert.strictEqual(ws.readyState, WebSocket.CLOSING);
 
         ws.pause();
         assert.ok(!ws.isPaused);
+
+        ws.on('close', () => {
+          assert.strictEqual(ws.readyState, WebSocket.CLOSED);
+
+          ws.pause();
+          assert.ok(!ws.isPaused);
+          done();
+        });
+      });
+
+      ws.close();
+    });
+
+    it('does nothing if `readyState` is `CLOSED`', (done) => {
+      const wss = new WebSocket.Server({ port: 0 }, () => {
+        const ws = new WebSocket(`ws://localhost:${wss.address().port}`);
 
         ws.on('open', () => {
           ws.on('close', () => {
@@ -2481,23 +2508,6 @@ describe('WebSocket', () => {
           ws.close();
         });
       });
-    });
-
-    it('does nothing if the connection was closed before it was established', (done) => {
-      const ws = new WebSocket('ws://localhost', {
-        lookup() {}
-      });
-
-      ws.on('error', () => {
-        assert.strictEqual(ws.readyState, WebSocket.CLOSING);
-
-        // Verify that no exception is thrown.
-        ws.pause();
-        assert.ok(!ws.isPaused);
-      });
-
-      ws.on('close', () => done());
-      ws.close();
     });
 
     it('pauses the socket', (done) => {
@@ -2891,15 +2901,40 @@ describe('WebSocket', () => {
   });
 
   describe('#resume', () => {
-    it('does nothing if `readyState` is `CONNECTING` or `CLOSED`', (done) => {
+    it('does nothing if there is no socket to resume', (done) => {
+      const ws = new WebSocket('ws://localhost', {
+        lookup() {}
+      });
+
+      assert.strictEqual(ws.readyState, WebSocket.CONNECTING);
+      assert.ok(!ws.isPaused);
+
+      // Verify that no exception is thrown.
+      ws.resume();
+
+      ws.on('open', () => {
+        done(new Error("Unexpected 'open' event"));
+      });
+
+      ws.on('error', () => {
+        assert.strictEqual(ws.readyState, WebSocket.CLOSING);
+
+        ws.resume();
+
+        ws.on('close', () => {
+          assert.strictEqual(ws.readyState, WebSocket.CLOSED);
+
+          ws.resume();
+          done();
+        });
+      });
+
+      ws.close();
+    });
+
+    it('does nothing if `readyState` is `CLOSED`', (done) => {
       const wss = new WebSocket.Server({ port: 0 }, () => {
         const ws = new WebSocket(`ws://localhost:${wss.address().port}`);
-
-        assert.strictEqual(ws.readyState, WebSocket.CONNECTING);
-        assert.ok(!ws.isPaused);
-
-        // Verify that no exception is thrown.
-        ws.resume();
 
         ws.on('open', () => {
           ws.pause();
@@ -2917,23 +2952,6 @@ describe('WebSocket', () => {
           ws.terminate();
         });
       });
-    });
-
-    it('does nothing if the connection was closed before it was established', (done) => {
-      const ws = new WebSocket('ws://localhost', {
-        lookup() {}
-      });
-
-      ws.on('error', () => {
-        assert.strictEqual(ws.readyState, WebSocket.CLOSING);
-
-        // Verify that no exception is thrown.
-        ws.resume();
-        assert.ok(!ws.isPaused);
-      });
-
-      ws.on('close', () => done());
-      ws.close();
     });
 
     it('resumes the socket', (done) => {
