@@ -763,6 +763,49 @@ describe('WebSocketServer', () => {
       });
     });
 
+    it('fails if the Host header is missing or empty', (done) => {
+      const hostHeaders = ['', 'Host: \r\n'];
+      const wss = new WebSocket.Server({ port: 0 }, () => {
+        const { port } = wss.address();
+
+        (function next() {
+          if (!hostHeaders.length) {
+            wss.close(done);
+            return;
+          }
+
+          const socket = net.connect(port, () => {
+            socket.write(
+              'GET / HTTP/1.1\r\n' +
+                hostHeaders.shift() +
+                'Upgrade: websocket\r\n' +
+                'Connection: Upgrade\r\n' +
+                'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n' +
+                'Sec-WebSocket-Version: 13\r\n' +
+                '\r\n'
+            );
+          });
+
+          const chunks = [];
+
+          socket.on('data', (chunk) => {
+            chunks.push(chunk);
+          });
+
+          socket.on('end', () => {
+            const response = Buffer.concat(chunks).toString();
+            assert.ok(response.startsWith('HTTP/1.1 400'));
+            assert.ok(response.endsWith('Missing or invalid Host header'));
+            next();
+          });
+        })();
+      });
+
+      wss.on('connection', () => {
+        done(new Error("Unexpected 'connection' event"));
+      });
+    });
+
     it('fails if the Upgrade header cannot be read', function (done) {
       //
       // In Node.js versions >= 22.23.2 < 23.0.0, >= 24.18.1 < 25.0.0, and >=
