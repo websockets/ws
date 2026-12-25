@@ -1215,7 +1215,7 @@ describe('Receiver', () => {
     });
   });
 
-  it("honors the 'arraybuffer' binary type", (done) => {
+  it("honors the 'arraybuffer' binary type (1/2)", (done) => {
     const receiver = new Receiver({ binaryType: 'arraybuffer' });
     const frags = [
       crypto.randomBytes(19221),
@@ -1239,6 +1239,35 @@ describe('Receiver', () => {
         rsv1: false
       }).forEach((buf) => receiver.write(buf));
     });
+  });
+
+  it("honors the 'arraybuffer' binary type (2/2)", (done) => {
+    const receiver = new Receiver({ binaryType: 'arraybuffer' });
+    const messages = [];
+
+    receiver.on('message', (data, isBinary) => {
+      assert.ok(data instanceof ArrayBuffer);
+      assert.strictEqual(data.byteLength, 0);
+      assert.notStrictEqual(data, EMPTY_BUFFER.buffer);
+      assert.ok(isBinary);
+
+      messages.push(data);
+
+      if (messages.length === 2) {
+        assert.notStrictEqual(messages[0], messages[1]);
+
+        if (typeof structuredClone === 'function') {
+          structuredClone(messages[0], { transfer: [messages[0]] });
+          assert.doesNotThrow(() => new Uint8Array(messages[1]));
+          assert.doesNotThrow(() => new Uint8Array(EMPTY_BUFFER.buffer));
+        }
+
+        done();
+      }
+    });
+
+    receiver.write(Buffer.from([0x82, 0x00]));
+    receiver.write(Buffer.from([0x82, 0x00]));
   });
 
   it("honors the 'fragments' binary type", (done) => {

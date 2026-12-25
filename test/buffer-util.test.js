@@ -3,7 +3,12 @@
 const assert = require('assert');
 const vm = require('vm');
 
-const { concat, concatSlow, toBuffer } = require('../lib/buffer-util');
+const {
+  concat,
+  concatSlow,
+  toArrayBuffer,
+  toBuffer
+} = require('../lib/buffer-util');
 const { EMPTY_BUFFER } = require('../lib/constants');
 
 describe('bufferUtil', () => {
@@ -59,6 +64,36 @@ describe('bufferUtil', () => {
       const buf = concatSlow([Buffer.from([1, 2]), Buffer.from([3, 4])], 6);
 
       assert.deepStrictEqual(buf, Buffer.from([1, 2, 3, 4]));
+    });
+  });
+
+  describe('toArrayBuffer', () => {
+    it('returns the underlying `ArrayBuffer` if the buffer is unpooled', () => {
+      const buf = Buffer.allocUnsafeSlow(4);
+
+      assert.strictEqual(toArrayBuffer(buf), buf.buffer);
+    });
+
+    it('slices the underlying `ArrayBuffer` if the buffer is pooled', () => {
+      const buf = Buffer.from([1, 2, 3, 4]);
+
+      assert.ok(buf.buffer.byteLength > buf.length);
+
+      const arrayBuffer = toArrayBuffer(buf);
+
+      assert.ok(arrayBuffer instanceof ArrayBuffer);
+      assert.notStrictEqual(arrayBuffer, buf.buffer);
+      assert.deepStrictEqual(Buffer.from(arrayBuffer), buf);
+    });
+
+    it('does not return the underlying `ArrayBuffer` of `EMPTY_BUFFER`', () => {
+      const buf1 = toArrayBuffer(EMPTY_BUFFER);
+      const buf2 = toArrayBuffer(EMPTY_BUFFER);
+
+      assert.ok(buf1 instanceof ArrayBuffer);
+      assert.strictEqual(buf1.byteLength, 0);
+      assert.notStrictEqual(buf1, EMPTY_BUFFER.buffer);
+      assert.notStrictEqual(buf1, buf2);
     });
   });
 
