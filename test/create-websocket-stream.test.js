@@ -78,6 +78,41 @@ describe('createWebSocketStream', () => {
       });
     });
 
+    for (const abort of [false, true]) {
+      const action = abort ? 'is aborted' : 'fails';
+
+      it(`fails a pending write when the handshake ${action}`, (done) => {
+        const error = new Error('Connection failed');
+        const events = [];
+        const ws = new WebSocket('ws://localhost', {
+          createConnection(options, callback) {
+            if (!abort) process.nextTick(callback, error);
+          }
+        });
+        const duplex = createWebSocketStream(ws);
+        let writeError;
+
+        duplex.on('error', (err) => {
+          if (!abort) assert.strictEqual(err, error);
+          assert.strictEqual(writeError, err);
+          events.push('error');
+        });
+
+        duplex.on('close', () => {
+          assert.deepStrictEqual(events, ['write', 'error']);
+          assert.strictEqual(ws.listenerCount('open'), 0);
+          done();
+        });
+
+        duplex.write('data', (err) => {
+          writeError = err;
+          events.push('write');
+        });
+
+        if (abort) duplex.destroy();
+      });
+    }
+
     it('errors if a write occurs when `readyState` is `CLOSING`', (done) => {
       const wss = new WebSocket.Server({ port: 0 }, () => {
         const ws = new WebSocket(`ws://localhost:${wss.address().port}`);
