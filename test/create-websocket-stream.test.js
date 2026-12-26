@@ -68,7 +68,8 @@ describe('createWebSocketStream', () => {
             assert.deepStrictEqual(message, chunk);
             assert.ok(isBinary);
             assert.strictEqual(code, 1005);
-            assert.strictEqual(reason, EMPTY_BUFFER);
+            assert.notStrictEqual(reason, EMPTY_BUFFER);
+            assert.deepStrictEqual(reason, EMPTY_BUFFER);
             wss.close(done);
           });
         });

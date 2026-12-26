@@ -734,7 +734,7 @@ describe('WebSocket', () => {
 
           ws.on('close', (code, reason) => {
             assert.strictEqual(code, 1006);
-            assert.strictEqual(reason, EMPTY_BUFFER);
+            assert.deepStrictEqual(reason, EMPTY_BUFFER);
 
             clientCloseEventEmitted = true;
             if (serverClientCloseEventEmitted) wss.close(done);
@@ -964,7 +964,7 @@ describe('WebSocket', () => {
             assert.strictEqual(err.code, 'ECONNRESET');
             ws.on('close', (code, message) => {
               assert.strictEqual(code, 1006);
-              assert.strictEqual(message, EMPTY_BUFFER);
+              assert.deepStrictEqual(message, EMPTY_BUFFER);
               wss.close(done);
             });
           });
@@ -1176,7 +1176,8 @@ describe('WebSocket', () => {
 
       ws.on('close', (code, reason) => {
         assert.strictEqual(code, 1006);
-        assert.strictEqual(reason, EMPTY_BUFFER);
+        assert.notStrictEqual(reason, EMPTY_BUFFER);
+        assert.deepStrictEqual(reason, EMPTY_BUFFER);
         done();
       });
     });
@@ -3385,7 +3386,8 @@ describe('WebSocket', () => {
 
       wss.on('connection', (ws) => {
         ws.on('message', (message, isBinary) => {
-          assert.strictEqual(message, EMPTY_BUFFER);
+          assert.notStrictEqual(message, EMPTY_BUFFER);
+          assert.deepStrictEqual(message, EMPTY_BUFFER);
           assert.ok(isBinary);
           wss.close(done);
         });
@@ -3428,7 +3430,7 @@ describe('WebSocket', () => {
 
           ws.on('close', (code, reason) => {
             assert.strictEqual(code, 1006);
-            assert.strictEqual(reason, EMPTY_BUFFER);
+            assert.deepStrictEqual(reason, EMPTY_BUFFER);
 
             serverClientCloseEventEmitted = true;
             if (clientCloseEventEmitted) wss.close(done);
@@ -3626,7 +3628,8 @@ describe('WebSocket', () => {
 
           ws.on('close', (code, reason) => {
             assert.strictEqual(code, 1005);
-            assert.strictEqual(reason, EMPTY_BUFFER);
+            assert.notStrictEqual(reason, EMPTY_BUFFER);
+            assert.deepStrictEqual(reason, EMPTY_BUFFER);
             wss.close(done);
           });
         });
@@ -3644,6 +3647,7 @@ describe('WebSocket', () => {
       wss.on('connection', (ws) => {
         ws.on('close', (code, message) => {
           assert.strictEqual(code, 1000);
+          assert.notStrictEqual(message, EMPTY_BUFFER);
           assert.deepStrictEqual(message, EMPTY_BUFFER);
           wss.close(done);
         });
@@ -5286,7 +5290,7 @@ describe('WebSocket', () => {
             ws.on('close', (code, reason) => {
               assert.deepStrictEqual(messages, ['', '', '', '']);
               assert.strictEqual(code, 1006);
-              assert.strictEqual(reason, EMPTY_BUFFER);
+              assert.deepStrictEqual(reason, EMPTY_BUFFER);
               wss.close(done);
             });
           }
@@ -5318,7 +5322,7 @@ describe('WebSocket', () => {
 
           ws.on('close', (code, reason) => {
             assert.strictEqual(code, 1006);
-            assert.strictEqual(reason, EMPTY_BUFFER);
+            assert.deepStrictEqual(reason, EMPTY_BUFFER);
 
             clientCloseEventEmitted = true;
             if (serverClientCloseEventEmitted) wss.close(done);
@@ -5346,7 +5350,7 @@ describe('WebSocket', () => {
 
           ws.on('close', (code, reason) => {
             assert.strictEqual(code, 1006);
-            assert.strictEqual(reason, EMPTY_BUFFER);
+            assert.deepStrictEqual(reason, EMPTY_BUFFER);
 
             serverClientCloseEventEmitted = true;
             if (clientCloseEventEmitted) wss.close(done);
@@ -5372,7 +5376,7 @@ describe('WebSocket', () => {
 
           ws.on('close', (code, reason) => {
             assert.strictEqual(code, 1006);
-            assert.strictEqual(reason, EMPTY_BUFFER);
+            assert.deepStrictEqual(reason, EMPTY_BUFFER);
 
             clientCloseEventEmitted = true;
             if (serverClientCloseEventEmitted) wss.close(done);
@@ -5404,7 +5408,7 @@ describe('WebSocket', () => {
 
           ws.on('close', (code, reason) => {
             assert.strictEqual(code, 1006);
-            assert.strictEqual(reason, EMPTY_BUFFER);
+            assert.deepStrictEqual(reason, EMPTY_BUFFER);
 
             serverClientCloseEventEmitted = true;
             if (clientCloseEventEmitted) wss.close(done);
@@ -5436,7 +5440,7 @@ describe('WebSocket', () => {
 
           ws.on('close', (code, reason) => {
             assert.strictEqual(code, 1006);
-            assert.strictEqual(reason, EMPTY_BUFFER);
+            assert.deepStrictEqual(reason, EMPTY_BUFFER);
             wss.close(done);
           });
         });
@@ -5459,7 +5463,7 @@ describe('WebSocket', () => {
 
         ws.on('close', (code, reason) => {
           assert.strictEqual(code, 1005);
-          assert.strictEqual(reason, EMPTY_BUFFER);
+          assert.deepStrictEqual(reason, EMPTY_BUFFER);
           wss.close(done);
         });
 
