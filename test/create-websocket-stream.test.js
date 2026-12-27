@@ -78,6 +78,58 @@ describe('createWebSocketStream', () => {
       });
     });
 
+    it('fails a pending write if an error occurs while connecting', (done) => {
+      const called = [];
+      const error = new Error('Oops');
+      const ws = new WebSocket('ws://localhost', {
+        lookup(hostname, options, callback) {
+          process.nextTick(callback, error);
+        }
+      });
+
+      const duplex = createWebSocketStream(ws);
+
+      duplex.on('error', (err) => {
+        assert.strictEqual(err, error);
+        called.push('listener');
+      });
+
+      duplex.on('close', () => {
+        assert.deepStrictEqual(called, ['callback', 'listener']);
+        done();
+      });
+
+      duplex.write('hi', (err) => {
+        assert.ok(duplex.destroyed);
+        assert.strictEqual(err, error);
+        called.push('callback');
+      });
+    });
+
+    it('fails a pending write if destroyed while connecting', (done) => {
+      let callbackError;
+      const ws = new WebSocket('ws://localhost', {
+        lookup() {}
+      });
+      const duplex = createWebSocketStream(ws);
+
+      duplex.on('error', (err) => {
+        assert.strictEqual(err, callbackError);
+        duplex.on('close', done);
+      });
+
+      duplex.write('hi', (err) => {
+        assert.ok(err instanceof Error);
+        assert.strictEqual(
+          err.message,
+          'WebSocket was closed before the connection was established'
+        );
+        callbackError = err;
+      });
+
+      duplex.destroy();
+    });
+
     it('errors if a write occurs when `readyState` is `CLOSING`', (done) => {
       const wss = new WebSocket.Server({ port: 0 }, () => {
         const ws = new WebSocket(`ws://localhost:${wss.address().port}`);
