@@ -4082,6 +4082,19 @@ describe('WebSocket', () => {
       assert.deepStrictEqual(events, ['open', 'message']);
     });
 
+    it('ignores a null listener and accepts null options in `addEventListener`', () => {
+      const ws = new WebSocket('ws://localhost', { agent: new CustomAgent() });
+
+      ws.addEventListener('open', null);
+      ws.addEventListener('open', undefined);
+      assert.strictEqual(ws.listenerCount('open'), 0);
+
+      let calls = 0;
+      ws.addEventListener('open', () => calls++, null);
+      ws.emit('open');
+      assert.strictEqual(calls, 1);
+    });
+
     it("doesn't return listeners added with `addEventListener`", () => {
       const ws = new WebSocket('ws://localhost', { agent: new CustomAgent() });
 
