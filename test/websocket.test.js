@@ -4040,8 +4040,10 @@ describe('WebSocket', () => {
         assert.strictEqual(ws.listenerCount('open'), 1);
       }
 
+      ws.addEventListener('open', onOpen, null);
       ws.addEventListener('open', onOpen);
-      ws.addEventListener('open', onOpen);
+      ws.addEventListener('open', null);
+      ws.addEventListener('open', undefined);
 
       assert.strictEqual(ws.listenerCount('open'), 1);
 
