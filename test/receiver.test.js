@@ -1025,6 +1025,38 @@ describe('Receiver', () => {
     });
   });
 
+  it('accepts a compressed message whose compressed payload exceeds `maxPayload`', (done) => {
+    const perMessageDeflate = new PerMessageDeflate({
+      isServer: false,
+      maxPayload: 25
+    });
+    perMessageDeflate.accept([{}]);
+
+    const receiver = new Receiver({
+      extensions: { 'permessage-deflate': perMessageDeflate },
+      isServer: false,
+      maxPayload: 25
+    });
+    const buf = Buffer.from(
+      Array.from({ length: 25 }, (_, i) => (i * 37 + 11) & 0xff)
+    );
+
+    receiver.on('error', done);
+    receiver.on('message', (data, isBinary) => {
+      assert.deepStrictEqual(data, buf);
+      assert.strictEqual(isBinary, true);
+      done();
+    });
+
+    perMessageDeflate.compress(buf, true, (err, data) => {
+      if (err) return done(err);
+      assert.ok(data.length > buf.length);
+
+      receiver.write(Buffer.from([0xc2, data.length]));
+      receiver.write(data);
+    });
+  });
+
   it('emits an error if the sum of fragment lengths exceeds `maxPayload`', (done) => {
     const perMessageDeflate = new PerMessageDeflate({
       isServer: false,
