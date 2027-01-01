@@ -11,6 +11,11 @@ describe('Limiter', () => {
 
       assert.strictEqual(limiter.concurrency, Infinity);
     });
+
+    it('throws if `concurrency` is negative or not an integer', () => {
+      assert.throws(() => new Limiter(-1), RangeError);
+      assert.throws(() => new Limiter(1.5), RangeError);
+    });
   });
 
   describe('#kRun', () => {
