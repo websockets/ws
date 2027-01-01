@@ -2,7 +2,7 @@
 
 const assert = require('assert');
 
-const { isValidUTF8 } = require('../lib/validation');
+const { isValidStatusCode, isValidUTF8 } = require('../lib/validation');
 
 describe('extension', () => {
   describe('isValidUTF8', () => {
@@ -48,5 +48,14 @@ describe('extension', () => {
 
       assert.strictEqual(isValidUTF8(buf), true);
     });
+  });
+});
+
+describe('isValidStatusCode', () => {
+  it('returns false for non-integer status codes', () => {
+    assert.strictEqual(isValidStatusCode(1000.5), false);
+    assert.strictEqual(isValidStatusCode(3000.5), false);
+    assert.strictEqual(isValidStatusCode(1000), true);
+    assert.strictEqual(isValidStatusCode(3000), true);
   });
 });
