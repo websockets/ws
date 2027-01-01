@@ -21,8 +21,17 @@ describe('Limiter', () => {
         setImmediate(() => {
           callback();
 
-          assert.strictEqual(limiter.jobs.length, 0);
+          assert.strictEqual(limiter.pending, 2);
+          assert.strictEqual(limiter.active, 1);
+        });
+      });
+
+      limiter.add((callback) => {
+        setImmediate(() => {
+          callback();
+
           assert.strictEqual(limiter.pending, 1);
+          assert.strictEqual(limiter.active, 1);
         });
       });
 
@@ -31,11 +40,20 @@ describe('Limiter', () => {
           callback();
 
           assert.strictEqual(limiter.pending, 0);
+          assert.strictEqual(limiter.active, 1);
+        });
+      });
+
+      limiter.add((callback) => {
+        setImmediate(() => {
+          callback();
+
+          assert.strictEqual(limiter.active, 0);
           done();
         });
       });
 
-      assert.strictEqual(limiter.jobs.length, 1);
+      assert.strictEqual(limiter.pending, 3);
     });
   });
 });
