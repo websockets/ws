@@ -501,6 +501,33 @@ describe('WebSocket', () => {
           ws.close();
         });
       });
+
+      it('counts UTF-8 byte length for queued non-ASCII text messages', (done) => {
+        const wss = new WebSocket.Server({ port: 0 }, () => {
+          const ws = new WebSocket(`ws://localhost:${wss.address().port}`);
+
+          ws.on('error', () => {});
+        });
+
+        wss.on('connection', (ws) => {
+          ws._socket.cork();
+          ws.send('€');
+
+          assert.strictEqual(ws.bufferedAmount, 5);
+
+          ws.send('😀');
+
+          assert.strictEqual(ws.bufferedAmount, 11);
+
+          ws.send('hi');
+
+          assert.strictEqual(ws.bufferedAmount, 15);
+
+          ws._socket.uncork();
+          ws.on('close', () => wss.close(done));
+          ws.close();
+        });
+      });
     });
 
     describe('`extensions`', () => {
